@@ -1,3 +1,13 @@
+- name: mdadm | Check devices are empty
+  command: "wipefs --no-act --noheadings {{ dev_item }}"
+  register: "dev_signatures"
+  changed_when: false
+  check_mode: false
+  failed_when: dev_signatures.rc != 0 or dev_signatures.stdout | length > 0
+  loop: "{{ item.devices }}"
+  loop_control:
+    loop_var: dev_item
+
 - name: mdadm | Creating arrays main
   shell: "yes | mdadm --create {{ item.name }} --level={{ item.level }} --raid-devices={{ item.devices | count }} {{ item.devices| join (' ') }}"
   notify:  update initramfs

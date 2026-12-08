@@ -9,10 +9,11 @@
   shell: "mdadm --detail --scan"
   register: "existed_arrays_raw"
   changed_when: false
+  check_mode: false
 
 - name: mdadm | Get existed_arrays
   set_fact:
-    existed_arrays: '{{ existed_arrays | default([]) + [ item.split(" ")[1] ] }}'
+    existed_arrays: '{{ existed_arrays | default([]) + [ "/dev/md/" + (item.split(" ")[1] | regex_replace("^/dev/md/?", "")) ] }}'
   with_items: "{{existed_arrays_raw.stdout_lines}}"
 
 - name: mdadm | Get arrays to create
@@ -30,6 +31,13 @@
     - item.state | lower == "absent"
     - ("/dev/md/" + item.number| string) in existed_arrays
   with_items: "{{mdadm_arrays}}"
+
+- name: mdadm | Show arrays plan
+  debug:
+    msg:
+      existed: "{{ existed_arrays }}"
+      to_create: "{{ arrays_to_create | map(attribute='name') | list }}"
+      to_delete: "{{ arrays_to_delete | map(attribute='name') | list }}"
 
 - name: mdadm | Delete arrays
   include_tasks: delete_arrays.yml
